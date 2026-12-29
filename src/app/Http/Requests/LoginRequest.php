@@ -2,54 +2,25 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Support\Arr;
 use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 
+/** 一般ユーザーと管理者のログインで同じ入力の決まりを使う */
 class LoginRequest extends FortifyLoginRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
-     */
     public function rules(): array
     {
-        return array_merge(parent::rules(), [
-            'email' => 'required|email',
-            'password' => 'required|min:8',
-        ]);
+        return [
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
+        ];
     }
 
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array
-     */
     public function messages(): array
     {
-        return array_merge(parent::messages(), [
-            'email.required' => ':attributeを入力してください',
-            'email.email' => ':attributeは有効なメールアドレス形式で入力してください',
-            'password.required' => ':attributeを入力してください',
-            'password.min' => ':attributeは:min文字以上で入力してください'
-        ]);
-    }
-
-    public function attributes(): array
-    {
         return [
-            'email' => 'メール',
-            'password' => 'パスワード',
+            'email.required' => 'メールアドレスを入力してください',
+            'email.*' => 'メールアドレスの形式で入力してください',
+            'password.*' => 'パスワードを入力してください',
         ];
     }
 }

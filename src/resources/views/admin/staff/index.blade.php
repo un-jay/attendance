@@ -1,44 +1,16 @@
-@extends('layouts.app')
-
-@section('css')
-    <link rel="stylesheet" href="{{ asset('css/header/nav.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin/staff/index.css') }}">
-@endsection
-
-@section('header-nav')
-    <nav class="header-nav">
-        <ul class="header-nav__list">
-            <li class="header-nav__item"><a href="{{ route('admin.attendance.index') }}">勤怠一覧</a></li>
-            <li class="header-nav__item"><a href="{{ route('admin.staff.index') }}">スタッフ一覧</a></li>
-            <li class="header-nav__item"><a href="{{ route('auth.request.index', ['tab' => 'wait']) }}">申請一覧</a></li>
-            <li class="header-nav__item">
-                <form class="form" action="/admin/logout" method="post">
-                    @csrf
-                    <button class="header-nav__btn">ログアウト</button>
-                </form>
-            </li>
-        </ul>
-    </nav>
-@endsection
-
-@section('content')
-    <div class="container">
-        <div class="container__ttl">
-            スタッフ一覧
-        </div>
-        <table>
-            <tr>
-                <th>名前</th>
-                <th>メールアドレス</th>
-                <th>月次勤怠</th>
-            </tr>
+<x-layout title="スタッフ一覧">
+    <h1>スタッフ一覧</h1>
+    <table class="sheet is-list">
+        <thead><tr><th scope="col">名前</th><th scope="col">メールアドレス</th><th scope="col">月次勤怠</th></tr></thead>
+        <tbody>
             @foreach ($users as $user)
                 <tr>
-                    <td>{{ $user->name }}</td>
-                    <td>{{ $user->email }}</td>
-                    <td><a href="{{ route('admin.staff.attendance.index', ['id' => $user->id]) }}"><b>詳細</b></a></td>
+                    <td data-label="名前">{{ $user->name }}</td>
+                    <td data-label="メール">{{ $user->email }}</td>
+                    <td class="link"><a href="{{ route('admin.staff.show', $user) }}" aria-label="{{ $user->name }}さんの月次勤怠">詳細</a></td>
                 </tr>
             @endforeach
-        </table>
-    </div>
-@endsection
+        </tbody>
+    </table>
+    {{ $users->links('components.pages') }}
+</x-layout>

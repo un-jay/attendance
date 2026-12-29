@@ -3,57 +3,40 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
+use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
-use Laravel\Fortify\Contracts\LogoutResponse;
-use Laravel\Fortify\Contracts\LoginViewResponse;
-use App\Http\Requests\LoginRequest;
+use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        // ログアウト後のリダイレクト先
-        $this->app->instance(LogoutResponse::class, new class implements LogoutResponse {
-            public function toResponse($request)
-            {
-                return redirect('/login');
-            }
-        });
+        $this->app->bind(FortifyLoginRequest::class, LoginRequest::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::loginView(fn () => view('auth.login'));
+        Fortify::registerView(fn () => view('auth.register'));
+        Fortify::confirmPasswordView(fn () => abort(404));
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
 
-        // 一般ユーザー用のログイン画面
-        Fortify::loginView(function () {
-            return view('auth.login');
+        // 管理者は管理者用の画面からだけログインできる
+        Fortify::authenticateUsing(function (Request $request) {
+            $user = User::staff()->where('email', $request->input('email'))->first();
+
+            return $user && Hash::check($request->input('password'), $user->password) ? $user : null;
         });
 
-        // 一般ユーザー用の会員登録画面
-        Fortify::registerView(function () {
-            return view('auth.register');
-        });
-
-        RateLimiter::for('login', function (Request $request) {
-            $email = (string) $request->email;
-            return Limit::perMinute(10)->by($email . $request->ip());
-        });
-
-        // カスタムLoginRequestを使用
-        $this->app->bind(
-            \Laravel\Fortify\Http\Requests\LoginRequest::class,
-            LoginRequest::class
-        );
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)
+            ->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
     }
 }

@@ -1,0 +1,11 @@
+.git
+.github
+docker/mysql
+src/.env
+src/vendor
+src/database/*.sqlite
+src/storage/logs/*.log
+src/storage/framework/cache/data/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
+src/bootstrap/cache/*.php
