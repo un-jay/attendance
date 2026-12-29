@@ -28,7 +28,7 @@ jobs:
       run:
         working-directory: src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.5"
@@ -54,7 +54,7 @@ jobs:
     name: 公開デモのコンテナ
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t tsumugi .
       - name: Renderと同じ設定で起動する
         run: |
@@ -76,8 +76,8 @@ jobs:
     name: READMEの手順(Docker)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: UID=$(id -u) docker compose up -d --build --wait mysql php web mail
+      - uses: actions/checkout@v5
+      - run: HOST_UID=$(id -u) docker compose up -d --build --wait mysql php web mail
       - run: |
           docker compose exec -T php composer install --no-interaction --no-progress
           docker compose exec -T php cp .env.example .env

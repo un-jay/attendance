@@ -154,7 +154,7 @@ docker compose exec php php artisan migrate --seed
 - アプリ: http://localhost
 - 送信されたメールの確認(Mailpit): http://localhost:8025
 
-LinuxやWSLで利用者の番号が1000でないときは、`UID=$(id -u) docker compose up -d --build` で起動します。
+LinuxやWSLで利用者の番号が1000でないときは、`HOST_UID=$(id -u) docker compose up -d --build` で起動します。
 
 ### 見本のアカウント
 

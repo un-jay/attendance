@@ -13,7 +13,7 @@ services:
     build:
       context: ./docker/php
       args:
-        UID: ${UID:-1000}
+        UID: ${HOST_UID:-1000}
     volumes:
       - ./src:/var/www/html
     depends_on:
