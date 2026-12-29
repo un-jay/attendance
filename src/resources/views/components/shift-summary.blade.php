@@ -2,6 +2,7 @@
 @php
     $label = fn ($at) => $at === null ? '' : ($at->isSameDay($date) ? '' : '翌').$at->format('H:i');
     $range = fn ($from, $to) => $label($from).' 〜 '.$label($to);
+    $break = fn ($shift, $i) => ($b = $shift->breaks->values()->get($i)) ? $range($b->start_at, $b->end_at) : 'なし';
 @endphp
 <div class="panel">
     <dl class="rows">
@@ -12,15 +13,13 @@
             <dd>{{ $range($times->clock_in_at, $times->clock_out_at) }}
                 @if ($before)<small>今の記録: {{ $range($before->clock_in_at, $before->clock_out_at) }}</small>@endif</dd>
         </div>
-        @forelse ($times->breaks as $break)
+        @for ($i = 0; $i < max(1, $times->breaks->count(), $before?->breaks->count() ?? 0); $i++)
             <div>
-                <dt>休憩{{ $loop->iteration }}</dt>
-                <dd>{{ $range($break->start_at, $break->end_at) }}
-                    @if ($before && $loop->last)<small>今の記録: {{ $before->breaks->map(fn ($b) => $range($b->start_at, $b->end_at))->join('、') ?: 'なし' }}</small>@endif</dd>
+                <dt>休憩{{ $i + 1 }}</dt>
+                <dd>{{ $break($times, $i) }}
+                    @if ($before)<small>今の記録: {{ $break($before, $i) }}</small>@endif</dd>
             </div>
-        @empty
-            <div><dt>休憩</dt><dd>なし @if ($before)<small>今の記録: {{ $before->breaks->map(fn ($b) => $range($b->start_at, $b->end_at))->join('、') ?: 'なし' }}</small>@endif</dd></div>
-        @endforelse
+        @endfor
         @if ($reason !== null)<div><dt>備考</dt><dd class="reason">{{ $reason }}</dd></div>@endif
     </dl>
     {{ $slot }}

@@ -96,8 +96,8 @@ textarea { resize: vertical; }
 .rows dt { padding-top: 2px; color: var(--muted); }
 .rows small { display: block; color: var(--muted); font-size: 14px; }
 .range { display: inline-flex; align-items: center; gap: 10px; }
-.range input { width: 128px; }
-.check { display: inline-flex; align-items: center; gap: 8px; margin-left: 18px; min-height: 44px; white-space: nowrap; }
+.range input { width: 160px; }
+.check { display: flex; align-items: center; gap: 8px; width: max-content; min-height: 44px; margin-top: 6px; }
 .check input { width: 20px; height: 20px; accent-color: var(--ai); }
 .reason { overflow-wrap: anywhere; }
 .locked { margin-top: 24px; padding: 14px 20px; border-radius: 18px; background: var(--thread); text-align: center; }
@@ -112,7 +112,7 @@ textarea { resize: vertical; }
 
 /* 打刻 */
 .clock { max-width: 680px; margin: 0 auto; padding: 34px 40px 38px; border-radius: 28px; background: var(--paper); text-align: center; }
-.clock .status { display: inline-block; padding: 3px 22px; border-radius: 99px; background: var(--ai); color: #fff; font-size: 15px; }
+.clock .status { display: inline-block; margin-bottom: 8px; padding: 3px 22px; border-radius: 99px; background: var(--ai); color: #fff; font-size: 15px; }
 .clock time { display: block; color: var(--ai); font-size: 92px; line-height: 1.12; }
 .clock-date { margin-bottom: 24px; color: var(--muted); }
 .so-far { margin-top: 12px; color: var(--muted); font-size: 15px; }
@@ -211,8 +211,8 @@ textarea { resize: vertical; }
     .panel { padding: 24px 18px 26px; border-radius: 24px; }
     .rows > div { grid-template-columns: 1fr; gap: 4px; padding: 13px 0; }
     .rows dt { font-size: 14px; }
-    .range input { width: 118px; }
-    .check { display: flex; margin: 8px 0 0; }
+    .range { display: flex; }
+    .range input { width: calc(50% - 18px); max-width: 160px; padding-right: 8px; padding-left: 12px; }
 
     .clock { padding: 24px 18px; border-radius: 24px; }
     .clock time { font-size: 70px; }
