@@ -1,0 +1,89 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHPUnit (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, mysql]
+    services:
+      mysql:
+        image: ${{ matrix.db == 'mysql' && 'mysql:8.4' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: testing
+        ports: ["3306:3306"]
+        options: --health-cmd="mysqladmin ping -h 127.0.0.1" --health-interval=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_sqlite, pdo_mysql, mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer audit --locked
+      - run: vendor/bin/pint --test
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Use MySQL
+        if: matrix.db == 'mysql'
+        run: |
+          {
+            echo DB_CONNECTION=mysql
+            echo DB_HOST=127.0.0.1
+            echo DB_DATABASE=testing
+            echo DB_USERNAME=root
+            echo DB_PASSWORD=root
+          } >> "$GITHUB_ENV"
+      - run: php artisan test
+
+  demo-image:
+    name: 公開デモのコンテナ
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tsumugi .
+      - name: Renderと同じ設定で起動する
+        run: |
+          python3 - <<'PY' > demo.env
+          import base64, os, yaml
+          for item in yaml.safe_load(open('render.yaml'))['services'][0]['envVars']:
+              value = base64.b64encode(os.urandom(32)).decode() if item.get('generateValue') else item['value']
+              print(f"{item['key']}={value}")
+          print('PORT=10000')
+          print('RENDER_EXTERNAL_URL=https://demo.example.com')
+          PY
+          docker run -d --name demo --env-file demo.env -p 10000:10000 tsumugi
+          for i in $(seq 40); do curl -fs localhost:10000/up > /dev/null && break; sleep 1; done
+          docker logs demo
+      - name: ログイン画面と打刻を確かめる
+        run: bash tests/smoke.sh http://localhost:10000
+
+  local-setup:
+    name: READMEの手順(Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: UID=$(id -u) docker compose up -d --build --wait mysql php web mail
+      - run: |
+          docker compose exec -T php composer install --no-interaction --no-progress
+          docker compose exec -T php cp .env.example .env
+          docker compose exec -T php php artisan key:generate
+          docker compose exec -T php php artisan migrate --seed
+      - name: 同時に押しても打刻が重ならない(MySQL)
+        run: bash tests/smoke.sh http://localhost
+      - if: failure()
+        run: docker compose logs --tail 50; tail -50 src/storage/logs/laravel.log || true

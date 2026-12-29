@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin/*') ? route('admin.login') : route('login'));
+        $middleware->redirectUsersTo('/');
+        // 公開先ではプロキシがHTTPSを受けるので、転送されたヘッダーから元のURLを読む
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(fn (InvalidPunchException $e) => back()->with('error', $e->getMessage()));

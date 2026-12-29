@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Support\ShiftTimes;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /** 勤怠の修正の入力。本人の申請と管理者の直接修正で同じものを使う */
@@ -34,7 +35,15 @@ class CorrectionInputRequest extends FormRequest
 
     public function rules(): array
     {
+        $attendance = $this->route('attendance');
+
         return [
+            // 日付を変えられるのは管理者だけ
+            'work_date' => $this->user()->isAdmin()
+                ? ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:today', Rule::unique('attendances')
+                    ->where('user_id', $attendance->user_id)
+                    ->ignore($attendance)]
+                : ['prohibited'],
             'clock_in' => ['required', 'date_format:H:i'],
             'clock_out' => ['required', 'date_format:H:i'],
             'ends_next_day' => ['boolean'],
@@ -49,7 +58,7 @@ class CorrectionInputRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($validator->errors()->hasAny(['clock_in', 'clock_out', 'breaks', 'breaks.*'])) {
+            if ($validator->errors()->hasAny(['work_date', 'clock_in', 'clock_out', 'breaks', 'breaks.*'])) {
                 return;
             }
 
@@ -76,6 +85,9 @@ class CorrectionInputRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'work_date.unique' => 'この日付の勤怠はすでにあります',
+            'work_date.before_or_equal' => '今日より後の日付にはできません',
+            'work_date.*' => '日付が不適切な値です',
             'clock_in.*' => self::INVALID_CLOCK,
             'clock_out.*' => self::INVALID_CLOCK,
             'breaks.*.start.*' => '休憩の開始と終了を入力してください',
@@ -88,7 +100,7 @@ class CorrectionInputRequest extends FormRequest
     public function shiftTimes(): ShiftTimes
     {
         return ShiftTimes::fromInput(
-            CarbonImmutable::parse($this->route('attendance')->work_date->toDateString()),
+            CarbonImmutable::parse($this->input('work_date') ?? $this->route('attendance')->work_date->toDateString()),
             $this->input('clock_in'),
             $this->input('clock_out'),
             $this->boolean('ends_next_day'),

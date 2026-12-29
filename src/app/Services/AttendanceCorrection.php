@@ -74,7 +74,7 @@ class AttendanceCorrection
     /** 休憩は差分を取らず、申請の内容でまとめて置き換える */
     private function apply(Attendance $attendance, ShiftTimes $times): void
     {
-        $attendance->update(['clock_in_at' => $times->clockIn, 'clock_out_at' => $times->clockOut]);
+        $attendance->update(['work_date' => $times->clockIn->toDateString(), 'clock_in_at' => $times->clockIn, 'clock_out_at' => $times->clockOut]);
         $attendance->breaks()->delete();
         $attendance->breaks()->createMany($this->breakRows($times));
     }

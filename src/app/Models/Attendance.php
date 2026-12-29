@@ -62,7 +62,15 @@ class Attendance extends Model
             return null;
         }
 
-        return max(0, (int) $this->clock_in_at->diffInMinutes($this->clock_out_at) - $this->breakMinutes());
+        return $this->minutesUntil($this->clock_out_at);
+    }
+
+    /** その時刻までの勤務時間。続いている休憩も除く */
+    public function minutesUntil(CarbonImmutable $until): int
+    {
+        $rest = $this->breaks->sum(fn (BreakTime $break) => $break->start_at->diffInMinutes($break->end_at ?? $until));
+
+        return max(0, (int) ($this->clock_in_at->diffInMinutes($until) - $rest));
     }
 
     public function overtimeMinutes(): int
@@ -73,6 +81,16 @@ class Attendance extends Model
     public function endsNextDay(): bool
     {
         return $this->clock_out_at !== null && ! $this->clock_out_at->isSameDay($this->clock_in_at);
+    }
+
+    /** 日をまたいだ退勤は「翌01:10」と表す */
+    public function clockOutLabel(): string
+    {
+        return match (true) {
+            $this->clock_out_at === null => '',
+            $this->endsNextDay() => '翌'.$this->clock_out_at->format('H:i'),
+            default => $this->clock_out_at->format('H:i'),
+        };
     }
 
     /** 打刻を続けられる勤務か。当日のものか、出勤から一定の時間内のもの */
