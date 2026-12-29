@@ -75,6 +75,18 @@ class CorrectionTest extends TestCase
         $this->assertSame($this->admin->id, $request->approved_by);
     }
 
+    public function test_the_admin_sees_each_break_beside_its_own_record(): void
+    {
+        $this->submit($this->staff, ['breaks' => [['start' => '12:00', 'end' => '13:00'], ['start' => '15:00', 'end' => '15:10']]]);
+        $this->actingAs($this->admin)->get(route('corrections.show', CorrectionRequest::sole()))
+            ->assertSeeInOrder(['休憩1', '12:00 〜 13:00', '今の記録: 12:00 〜 13:00', '休憩2', '15:00 〜 15:10', '今の記録: なし', '備考']);
+        $this->approve($this->admin, CorrectionRequest::sole());
+
+        $this->submit($this->staff, ['breaks' => [['start' => '12:00', 'end' => '13:00']]]);
+        $this->actingAs($this->admin)->get(route('corrections.show', CorrectionRequest::latest('id')->first()))
+            ->assertSeeInOrder(['休憩2', 'なし', '今の記録: 15:00 〜 15:10', '備考']);
+    }
+
     public function test_a_second_request_is_refused_while_one_is_waiting(): void
     {
         $this->submit($this->staff);
