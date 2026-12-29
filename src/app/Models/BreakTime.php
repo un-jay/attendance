@@ -2,32 +2,23 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable(['start_at', 'end_at'])]
 class BreakTime extends Model
 {
-    use HasFactory;
-
-    protected $fillable = [
-        'attendance_id',
-        'break_start',
-        'break_end',
-    ];
-
-    // データを取得する際に型変換する
-    protected $casts = [
-        'break_start' => 'datetime',
-        'break_end' => 'datetime',
-    ];
-
-    public function attendances()
+    protected function casts(): array
     {
-        return $this->belongsTo(Attendance::class);
+        return [
+            'start_at' => 'immutable_datetime',
+            'end_at' => 'immutable_datetime',
+        ];
     }
 
-    public function corrected_break_times()
+    public function attendance(): BelongsTo
     {
-        return $this->hasMany(CorrectedBreakTime::class);
+        return $this->belongsTo(Attendance::class);
     }
 }
